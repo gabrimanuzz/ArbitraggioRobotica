@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RCJ Rescue Maze 2026</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <span class="brand">RCJ Rescue Maze 2026</span>
+      <span class="sep">|</span>
+      <span class="sub">Arbitraggio</span>
+    </div>
+    <div class="header-right">
+      <input type="text" id="teamName" placeholder="Nome squadra" class="inp" />
+      <input type="number" id="roundNumber" placeholder="Round" min="1" max="10" class="inp inp-sm" />
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="scoring" onclick="switchTab('scoring',this)">Punteggio</button>
+    <button class="tab" data-tab="cognitive" onclick="switchTab('cognitive',this)">Target Cognitivo</button>
+  </nav>
+
+  <!-- ══ TAB PUNTEGGIO ══ -->
+  <div id="tab-scoring" class="tab-pane active">
+    <div class="layout">
+
+      <!-- COL 1 -->
+      <div class="col">
+
+        <div class="panel">
+          <div class="ptitle">Timer</div>
+          <div class="timer" id="timerDisplay">08:00</div>
+          <div class="timer-row">
+            <button class="btn go" id="btnStart" onclick="startTimer()">Start</button>
+            <button class="btn warn" id="btnPause" onclick="pauseTimer()" disabled>Pausa</button>
+            <button class="btn neutral" onclick="resetTimer()">Reset</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="ptitle">Totale</div>
+          <div class="big-score" id="totalScore">0</div>
+          <div class="score-rows">
+            <div class="sr"><span>Navigazione</span><span id="scoreNav">0</span></div>
+            <div class="sr"><span>Vittime SVI</span><span id="scoreVictim">0</span></div>
+            <div class="sr"><span>Kit SRD</span><span id="scoreKit">0</span></div>
+            <div class="sr sr-rel">
+              <span>Reliability</span>
+              <div class="rel-right">
+                <span id="scoreReliability">0</span>
+              </div>
+            </div>
+            <div class="sr"><span>Exit Bonus</span><span id="scoreExit">0</span></div>
+            <div class="sr neg"><span>Penalità</span><span id="scorePenalty">0</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="ptitle">Contatori</div>
+          <div class="cnt-grid">
+            <div class="cnt"><b id="statLoP">0</b><small>LoP</small></div>
+            <div class="cnt"><b id="statSVI">0</b><small>SVI</small></div>
+            <div class="cnt"><b id="statSRD">0</b><small>Kit tot.</small></div>
+            <div class="cnt"><b id="statSBV">0</b><small>SBV</small></div>
+            <div class="cnt"><b id="statSSN">0</b><small>Scale</small></div>
+            <div class="cnt"><b id="statSRN">0</b><small>Rampe</small></div>
+          </div>
+        </div>
+
+        <div class="panel panel-btns">
+          <button class="btn export" onclick="exportTxt()">↓ Salva TXT</button>
+          <button class="btn danger" onclick="confirmReset()">Nuova Sessione</button>
+        </div>
+
+      </div>
+
+      <!-- COL 2 -->
+      <div class="col">
+
+        <div class="panel">
+          <div class="ptitle">Navigazione</div>
+          <div class="nav-grid">
+            <button class="nb" onclick="addNav('checkpoint')"><s>+10</s>Checkpoint</button>
+            <button class="nb" onclick="addNav('speedbump')"><s>+5</s>Dosso</button>
+            <button class="nb" onclick="addNav('ramp')"><s>+10</s>Rampa</button>
+            <button class="nb" onclick="addNav('stair')"><s>+10</s>Scala</button>
+            <button class="nb nb-blue" onclick="addNewBlueTile()"><s>+30</s>Nuova Blu</button>
+            <button class="nb nb-blue-rev" onclick="showRevisitModal()"><s id="bluePtsLabel">—</s>Revisita Blu</button>
+            <button class="nb nb-lop" onclick="addLoP()"><s>LoP</s>Lack of Progress</button>
+            <button class="nb nb-mis" onclick="addMisidentification()"><s>−5</s>Misidentif.</button>
+          </div>
+        </div>
+
+        <!-- Stato piastrelle blu -->
+        <div class="panel" id="blueTilePanel" style="display:none">
+          <div class="ptitle">Piastrelle Blu attive</div>
+          <div id="blueTileList" class="blue-tile-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="ptitle">Identificazione Vittima</div>
+          <div class="victim-builder">
+
+            <!-- Step 1: tipo piastrella -->
+            <div class="vb-step">
+              <div class="vb-step-label">1 · Piastrella</div>
+              <div class="vb-cards" id="tileTypeCards">
+                <button class="vb-card active" data-group="tileType" data-value="linear" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">▬</span>
+                  <span class="vbc-name">Lineare</span>
+                </button>
+                <button class="vb-card" data-group="tileType" data-value="floating" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">◈</span>
+                  <span class="vbc-name">Floating</span>
+                  <span class="vbc-note">×3 pts</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 2: tipo vittima -->
+            <div class="vb-step">
+              <div class="vb-step-label">2 · Tipo vittima</div>
+              <div class="vb-cards" id="victimTypeCards">
+                <button class="vb-card active" data-group="victimType" data-value="letter" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">Α</span>
+                  <span class="vbc-name">Lettera</span>
+                </button>
+                <button class="vb-card" data-group="victimType" data-value="cognitive" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">◎</span>
+                  <span class="vbc-name">Cognitivo</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 3a: stato lettera (Φ Ψ Ω) -->
+            <div class="vb-step" id="letterStatusStep">
+              <div class="vb-step-label">3 · Stato vittima</div>
+              <div class="vb-cards vb-cards-3" id="letterStatusCards">
+                <button class="vb-card vb-card-harm active" data-group="letterStatus" data-value="harmed" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">Φ</span>
+                  <span class="vbc-name">Ferita</span>
+                </button>
+                <button class="vb-card vb-card-stable" data-group="letterStatus" data-value="stable" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">Ψ</span>
+                  <span class="vbc-name">Stabile</span>
+                </button>
+                <button class="vb-card vb-card-ok" data-group="letterStatus" data-value="unharmed" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">Ω</span>
+                  <span class="vbc-name">Ilesa</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 3b: hint cognitivo -->
+            <div class="vb-step" id="cognitiveStatusStep" style="display:none">
+              <div class="vb-step-label">3 · Stato (dal calcolatore)</div>
+              <div id="cogHint" class="cog-hint-card"></div>
+            </div>
+
+            <!-- Step 4: kit -->
+            <div class="vb-step" id="kitStep" style="display:none">
+              <div class="vb-step-label">4 · Kit da rilasciare</div>
+              <div class="vb-cards" id="kitCards"></div>
+            </div>
+
+            <!-- Preview punti -->
+            <div class="pts-preview" id="ptsPreview"></div>
+
+            <button class="btn go w100 mt8" onclick="addVictim()">+ Registra Vittima</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="ptitle">Bonus</div>
+
+          <!-- Reliability toggle -->
+          <div class="bonus-row">
+            <label class="tog-label">
+              <div class="tog-wrap">
+                <input type="checkbox" id="reliabilityOn" checked onchange="recalculate()" />
+                <span class="tog-track"><span class="tog-thumb"></span></span>
+              </div>
+              <div class="bonus-info">
+                <span class="bonus-name">Reliability Bonus</span>
+                <button class="detail-btn" id="relToggleBtn" onclick="toggleReliabilityDetail()">formula ▸</button>
+              </div>
+            </label>
+          </div>
+          <div id="relDetail" class="rel-detail" style="display:none">
+            <code>max(0, SVI×10 + SRD×10 + SBV×10 − LoP×15)</code>
+            <div class="rel-vars" id="relVars"></div>
+            <div class="rel-note">Mai negativo.</div>
+          </div>
+
+          <div class="bonus-divider"></div>
+
+          <!-- Exit bonus toggle -->
+          <div class="bonus-row">
+            <label class="tog-label">
+              <div class="tog-wrap">
+                <input type="checkbox" id="exitBonus" onchange="recalculate()" />
+                <span class="tog-track"><span class="tog-thumb"></span></span>
+              </div>
+              <div class="bonus-info">
+                <span class="bonus-name">Exit Bonus</span>
+                <span class="bonus-sub">Robot tornato, lampeggio 10s (1s ON/OFF)</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- COL 3 -->
+      <div class="col">
+
+        <div class="panel panel-flex">
+          <div class="ptitle">Vittime <span class="badge" id="victimCount">0</span></div>
+          <div id="victimsList" class="list-scroll"><p class="empty">Nessuna vittima</p></div>
+        </div>
+
+        <div class="panel panel-flex">
+          <div class="ptitle">Log <button class="link-btn" onclick="clearLog()">pulisci</button></div>
+          <div id="logList" class="list-scroll log-list"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB COGNITIVO ══ -->
+  <div id="tab-cognitive" class="tab-pane">
+    <div class="cog-page">
+      <div class="panel">
+        <div class="ptitle">Calcolatore Target Cognitivo</div>
+        <p class="cog-desc">Seleziona i colori dal cerchio esterno verso il centro (5 anelli concentrici)</p>
+        <div class="cog-body">
+          <div id="ringsVisual" class="rings-visual"></div>
+          <div class="cog-right">
+            <div id="ringSelectors" class="ring-sels"></div>
+            <div class="cog-result">
+              <span>Somma: <b id="cogSum">0</b></span>
+              <span class="cog-status" id="cogStatus">—</span>
+            </div>
+          </div>
+        </div>
+        <div class="cog-legend">
+          <span class="li"><i style="background:#111;outline:1px solid #555"></i>Nero −2</span>
+          <span class="li"><i style="background:#c0392b"></i>Rosso −1</span>
+          <span class="li"><i style="background:#d4ac0d"></i>Giallo 0</span>
+          <span class="li"><i style="background:#27ae60"></i>Verde +1</span>
+          <span class="li"><i style="background:#2980b9"></i>Blu +2</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal revisita blu -->
+  <div id="revisitModal" class="modal-overlay" style="display:none" onclick="closeRevisitModal(event)">
+    <div class="modal">
+      <div class="modal-title">Revisita Piastrella Blu</div>
+      <p class="modal-desc">Seleziona quale piastrella il robot ha rivisitato:</p>
+      <div id="modalBlueTiles" class="modal-tile-list"></div>
+      <button class="btn neutral w100 mt8" onclick="closeRevisitModal()">Annulla</button>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
