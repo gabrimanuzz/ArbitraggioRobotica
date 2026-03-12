@@ -363,16 +363,15 @@ function computeKitPts(status, kits) {
   if (isStable) return kits === 1 ? 10 : 0;
   return 0;
 }
+
+function addVictim() {
   const ttype  = vbState.tileType;
   const vtype  = vbState.victimType;
   const status = getVictimStatus();
 
-  if (status === 'falso') {
-    addLog('Cognitivo — Falso Target', '0', 'neu');
-    return;
-  }
-
   const sviPts = vtype === 'letter'
+    ? (ttype === 'linear' ? 5  : 15)
+    : (ttype === 'linear' ? 10 : 30);
 
   const kitsReleased = vbState.kitCount;
 
