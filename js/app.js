@@ -282,47 +282,26 @@ function addMisidentification() {
 // ─── VICTIM BUILDER (card-based) ─────────────────────────────────────────────
 // State held in data attributes on card buttons, not radio inputs.
 // vbState mirrors the current selections.
-const vbState = { tileType: 'linear', victimType: 'letter', letterStatus: 'harmed', kitCount: 0 };
+const vbState = { tileType: 'linear', victimType: 'letter', letterStatus: 'harmed', cognitiveStatus: 'ferita', kitCount: 0 };
 
 function selectVbCard(btn) {
   const group = btn.dataset.group;
   const value = btn.dataset.value;
-
-  // Deactivate siblings in same group
   btn.closest('.vb-cards').querySelectorAll('.vb-card').forEach(c => c.classList.remove('active'));
   btn.classList.add('active');
-
   vbState[group] = value;
   updateVictimForm();
 }
 
 function getVictimStatus() {
   if (vbState.victimType === 'letter') return vbState.letterStatus;
-  return interpretCogSum(computeCogSum()).status;
+  return vbState.cognitiveStatus; // ferita|stabile|ilesa
 }
 
 function updateVictimForm() {
   const isLetter = vbState.victimType === 'letter';
-
-  // Step 3: show letter status OR cognitive hint
   document.getElementById('letterStatusStep').style.display    = isLetter ? 'flex' : 'none';
   document.getElementById('cognitiveStatusStep').style.display = isLetter ? 'none' : 'flex';
-
-  if (!isLetter) {
-    const ttype = vbState.tileType;
-    const sum   = computeCogSum();
-    const { status, label } = interpretCogSum(sum);
-    const sviPts = ttype === 'linear' ? 10 : 30;
-    const hint   = document.getElementById('cogHint');
-    if (status === 'falso') {
-      hint.textContent = `Somma = ${sum} → Falso Target — 0 pt`;
-      hint.style.color = 'var(--dim)';
-    } else {
-      hint.textContent = `Somma = ${sum} → ${label}  |  SVI +${sviPts}pt`;
-      hint.style.color = '';
-    }
-  }
-
   updateKitCards();
   updatePtsPreview();
 }
@@ -384,8 +363,6 @@ function computeKitPts(status, kits) {
   if (isStable) return kits === 1 ? 10 : 0;
   return 0;
 }
-
-function addVictim() {
   const ttype  = vbState.tileType;
   const vtype  = vbState.victimType;
   const status = getVictimStatus();
@@ -396,8 +373,6 @@ function addVictim() {
   }
 
   const sviPts = vtype === 'letter'
-    ? (ttype === 'linear' ? 5  : 15)
-    : (ttype === 'linear' ? 10 : 30);
 
   const kitsReleased = vbState.kitCount;
 
@@ -508,9 +483,6 @@ function interpretCogSum(sum) {
 function onCogChange() {
   updateCogResult();
   updateRingsVisual();
-  if (vbState.victimType === 'cognitive') {
-    updateVictimForm();
-  }
 }
 
 function updateCogResult() {
@@ -732,6 +704,7 @@ function fullReset() {
   vbState.tileType = 'linear';
   vbState.victimType = 'letter';
   vbState.letterStatus = 'harmed';
+  vbState.cognitiveStatus = 'ferita';
   vbState.kitCount = 0;
 
   // Reset card selections visually
@@ -741,6 +714,8 @@ function fullReset() {
     c.classList.toggle('active', c.dataset.value === 'letter'));
   document.querySelectorAll('[data-group="letterStatus"]').forEach(c =>
     c.classList.toggle('active', c.dataset.value === 'harmed'));
+  document.querySelectorAll('[data-group="cognitiveStatus"]').forEach(c =>
+    c.classList.toggle('active', c.dataset.value === 'ferita'));
 
   document.getElementById('btnStart').disabled = false;
   document.getElementById('btnPause').disabled = true;

@@ -158,10 +158,23 @@
               </div>
             </div>
 
-            <!-- Step 3b: hint cognitivo -->
+            <!-- Step 3b: stato cognitivo (stesse card Φ Ψ Ω) -->
             <div class="vb-step" id="cognitiveStatusStep" style="display:none">
-              <div class="vb-step-label">3 · Stato (dal calcolatore)</div>
-              <div id="cogHint" class="cog-hint-card"></div>
+              <div class="vb-step-label">3 · Stato vittima</div>
+              <div class="vb-cards vb-cards-3" id="cognitiveStatusCards">
+                <button class="vb-card vb-card-harm active" data-group="cognitiveStatus" data-value="ferita" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">Φ</span>
+                  <span class="vbc-name">Ferita</span>
+                </button>
+                <button class="vb-card vb-card-stable" data-group="cognitiveStatus" data-value="stabile" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">Ψ</span>
+                  <span class="vbc-name">Stabile</span>
+                </button>
+                <button class="vb-card vb-card-ok" data-group="cognitiveStatus" data-value="ilesa" onclick="selectVbCard(this)">
+                  <span class="vbc-icon">Ω</span>
+                  <span class="vbc-name">Ilesa</span>
+                </button>
+              </div>
             </div>
 
             <!-- Step 4: kit -->
